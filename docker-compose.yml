@@ -1,0 +1,75 @@
+name: ledgerx-banking-system
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ledgerx-postgres
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-ledgerx}
+      POSTGRES_USER: ${POSTGRES_USER:-ledgerx}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ledgerx} -d ${POSTGRES_DB:-ledgerx}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    container_name: ledgerx-redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  backend:
+    build:
+      context: ./backend
+    container_name: ledgerx-backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ledgerx}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-ledgerx}
+      SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
+      SPRING_DATA_REDIS_HOST: redis
+      SPRING_DATA_REDIS_PORT: 6379
+      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET must be set in .env}
+      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS:-3600000}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+      WELCOME_CREDIT: ${WELCOME_CREDIT:-1000.00}
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      FRAUD_LARGE_AMOUNT_THRESHOLD: ${FRAUD_LARGE_AMOUNT_THRESHOLD:-10000.00}
+      FRAUD_VELOCITY_MAX_TRANSFERS: ${FRAUD_VELOCITY_MAX_TRANSFERS:-5}
+      FRAUD_VELOCITY_WINDOW_MINUTES: ${FRAUD_VELOCITY_WINDOW_MINUTES:-10}
+      FRAUD_NEW_ACCOUNT_AGE_HOURS: ${FRAUD_NEW_ACCOUNT_AGE_HOURS:-24}
+      FRAUD_NEW_ACCOUNT_LARGE_THRESHOLD: ${FRAUD_NEW_ACCOUNT_LARGE_THRESHOLD:-5000.00}
+    ports:
+      - "8080:8080"
+
+  frontend:
+    build:
+      context: ./frontend
+    container_name: ledgerx-frontend
+    depends_on:
+      - backend
+    ports:
+      - "3000:80"
+
+volumes:
+  postgres_data:
+  redis_data:

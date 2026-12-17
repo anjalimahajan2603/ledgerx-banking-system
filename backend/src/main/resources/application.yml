@@ -1,0 +1,61 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: ledgerx-banking-system
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ledgerx}
+    username: ${SPRING_DATASOURCE_USERNAME:ledgerx}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  data:
+    redis:
+      host: ${SPRING_DATA_REDIS_HOST:localhost}
+      port: ${SPRING_DATA_REDIS_PORT:6379}
+      timeout: 2s
+  jackson:
+    serialization:
+      write-dates-as-timestamps: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: never
+
+app:
+  jwt:
+    secret: ${JWT_SECRET}
+    expiration-ms: ${JWT_EXPIRATION_MS:3600000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  bootstrap:
+    admin-email: ${ADMIN_EMAIL:}
+    admin-password: ${ADMIN_PASSWORD:}
+  demo:
+    welcome-credit: ${WELCOME_CREDIT:1000.00}
+  fraud:
+    large-amount-threshold: ${FRAUD_LARGE_AMOUNT_THRESHOLD:10000.00}
+    velocity-max-transfers: ${FRAUD_VELOCITY_MAX_TRANSFERS:5}
+    velocity-window-minutes: ${FRAUD_VELOCITY_WINDOW_MINUTES:10}
+    new-account-age-hours: ${FRAUD_NEW_ACCOUNT_AGE_HOURS:24}
+    new-account-large-threshold: ${FRAUD_NEW_ACCOUNT_LARGE_THRESHOLD:5000.00}
+
+logging:
+  level:
+    com.ledgerx.banking: INFO

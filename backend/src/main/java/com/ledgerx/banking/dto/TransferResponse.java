@@ -1,0 +1,22 @@
+package com.ledgerx.banking.dto;
+
+import com.ledgerx.banking.domain.TransactionStatus;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+public record TransferResponse(
+        UUID transactionId,
+        String reference,
+        TransactionStatus status,
+        BigDecimal amount,
+        String currency,
+        UUID sourceAccountId,
+        BigDecimal sourceBalanceAfter,
+        UUID destinationAccountId,
+        String idempotencyKey,
+        boolean replayed,
+        List<FraudAlertResponse> alerts
+) {
+}

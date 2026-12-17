@@ -1,0 +1,37 @@
+package com.ledgerx.banking.repository;
+
+import com.ledgerx.banking.domain.LedgerTransaction;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+
+public interface LedgerTransactionRepository extends JpaRepository<LedgerTransaction, UUID> {
+
+    Optional<LedgerTransaction> findByIdempotencyKey(String idempotencyKey);
+
+    @EntityGraph(attributePaths = {"entries", "entries.account"})
+    @Query("""
+            select t from LedgerTransaction t
+            where t.id in (
+                select e.transaction.id from LedgerEntry e where e.account.user.id = :userId
+            )
+            order by t.createdAt desc
+            """)
+    List<LedgerTransaction> findForUser(@Param("userId") UUID userId, Pageable pageable);
+
+    @EntityGraph(attributePaths = {"entries", "entries.account"})
+    @Query("""
+            select t from LedgerTransaction t
+            where t.id in (
+                select e.transaction.id from LedgerEntry e where e.account.id = :accountId
+            )
+            order by t.createdAt desc
+            """)
+    List<LedgerTransaction> findForAccount(@Param("accountId") UUID accountId, Pageable pageable);
+}

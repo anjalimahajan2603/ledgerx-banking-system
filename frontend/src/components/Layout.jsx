@@ -1,0 +1,43 @@
+import { NavLink, Outlet, useNavigate } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext';
+
+export default function Layout() {
+  const { user, logout } = useAuth();
+  const navigate = useNavigate();
+
+  const handleLogout = () => {
+    logout();
+    navigate('/login');
+  };
+
+  return (
+    <div className="app-shell">
+      <header className="topbar">
+        <div className="brand">
+          <span className="brand-mark">LX</span>
+          LedgerX
+        </div>
+        <nav className="nav">
+          <NavLink to="/" end>
+            Accounts
+          </NavLink>
+          <NavLink to="/transfer">Transfer</NavLink>
+          <NavLink to="/transactions">Transactions</NavLink>
+          {user?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
+        </nav>
+        <div className="topbar-user">
+          <span className="muted">
+            {user?.fullName} · {user?.role}
+          </span>
+          <button type="button" className="btn btn-ghost" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
+      </header>
+      <main className="content">
+        <Outlet />
+      </main>
+      <footer className="footer muted">LedgerX demo banking platform · balances derived from a double-entry ledger</footer>
+    </div>
+  );
+}
