@@ -3,10 +3,10 @@ server:
 
 spring:
   application:
-    name: ledgerx-banking-system
+    name: vaultcore-banking-system
   datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/ledgerx}
-    username: ${SPRING_DATASOURCE_USERNAME:ledgerx}
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/vaultcore}
+    username: ${SPRING_DATASOURCE_USERNAME:vaultcore}
     password: ${SPRING_DATASOURCE_PASSWORD:}
     driver-class-name: org.postgresql.Driver
   jpa:
@@ -58,4 +58,4 @@ app:
 
 logging:
   level:
-    com.ledgerx.banking: INFO
+    com.vaultcore.banking: INFO

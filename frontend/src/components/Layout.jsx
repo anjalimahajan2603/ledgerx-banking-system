@@ -14,8 +14,8 @@ export default function Layout() {
     <div className="app-shell">
       <header className="topbar">
         <div className="brand">
-          <span className="brand-mark">LX</span>
-          LedgerX
+          <span className="brand-mark">VC</span>
+          VaultCore
         </div>
         <nav className="nav">
           <NavLink to="/" end>
@@ -37,7 +37,9 @@ export default function Layout() {
       <main className="content">
         <Outlet />
       </main>
-      <footer className="footer muted">LedgerX demo banking platform · balances derived from a double-entry ledger</footer>
+      <footer className="footer muted">
+        VaultCore · transactional integrity, double-entry ledger and double-spend protection
+      </footer>
     </div>
   );
 }

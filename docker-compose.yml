@@ -1,26 +1,26 @@
-name: ledgerx-banking-system
+name: vaultcore-banking-system
 
 services:
   postgres:
     image: postgres:16-alpine
-    container_name: ledgerx-postgres
+    container_name: vaultcore-postgres
     environment:
-      POSTGRES_DB: ${POSTGRES_DB:-ledgerx}
-      POSTGRES_USER: ${POSTGRES_USER:-ledgerx}
+      POSTGRES_DB: ${POSTGRES_DB:-vaultcore}
+      POSTGRES_USER: ${POSTGRES_USER:-vaultcore}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
     ports:
       - "5432:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-ledgerx} -d ${POSTGRES_DB:-ledgerx}"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-vaultcore} -d ${POSTGRES_DB:-vaultcore}"]
       interval: 5s
       timeout: 5s
       retries: 10
 
   redis:
     image: redis:7-alpine
-    container_name: ledgerx-redis
+    container_name: vaultcore-redis
     command: ["redis-server", "--appendonly", "yes"]
     ports:
       - "6379:6379"
@@ -35,15 +35,15 @@ services:
   backend:
     build:
       context: ./backend
-    container_name: ledgerx-backend
+    container_name: vaultcore-backend
     depends_on:
       postgres:
         condition: service_healthy
       redis:
         condition: service_healthy
     environment:
-      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-ledgerx}
-      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-ledgerx}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-vaultcore}
+      SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-vaultcore}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
       SPRING_DATA_REDIS_HOST: redis
       SPRING_DATA_REDIS_PORT: 6379
@@ -64,7 +64,7 @@ services:
   frontend:
     build:
       context: ./frontend
-    container_name: ledgerx-frontend
+    container_name: vaultcore-frontend
     depends_on:
       - backend
     ports:

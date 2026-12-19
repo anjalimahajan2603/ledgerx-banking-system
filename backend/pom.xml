@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.ledgerx</groupId>
-    <artifactId>ledgerx-backend</artifactId>
+    <groupId>com.vaultcore</groupId>
+    <artifactId>vaultcore-backend</artifactId>
     <version>0.1.0</version>
-    <name>ledgerx-backend</name>
-    <description>LedgerX - intelligent mini banking and transaction processing platform</description>
+    <name>vaultcore-backend</name>
+    <description>VaultCore - full-stack banking system with a double-entry ledger, idempotent transfers and double-spend protection</description>
 
     <properties>
         <java.version>21</java.version>

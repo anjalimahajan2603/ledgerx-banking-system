@@ -33,11 +33,13 @@ export default function LoginPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
         <div className="brand brand-lg">
-          <span className="brand-mark">LX</span>
-          LedgerX
+          <span className="brand-mark">VC</span>
+          VaultCore
         </div>
         <h1>Welcome back</h1>
-        <p className="muted">Sign in to your mini banking dashboard.</p>
+        <p className="muted">
+          Sign in to VaultCore — atomic transfers, ledger-derived balances and a full audit trail.
+        </p>
 
         {error && <div className="alert alert-error">{error}</div>}
 
@@ -69,7 +71,7 @@ export default function LoginPage() {
         </button>
 
         <p className="muted auth-switch">
-          New to LedgerX? <Link to="/register">Create an account</Link>
+          New to VaultCore? <Link to="/register">Create an account</Link>
         </p>
       </form>
     </div>

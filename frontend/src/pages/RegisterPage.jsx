@@ -36,12 +36,13 @@ export default function RegisterPage() {
     <div className="auth-page">
       <form className="auth-card" onSubmit={handleSubmit}>
         <div className="brand brand-lg">
-          <span className="brand-mark">LX</span>
-          LedgerX
+          <span className="brand-mark">VC</span>
+          VaultCore
         </div>
         <h1>Open your account</h1>
         <p className="muted">
-          Every new customer gets a checking account funded with a demo welcome credit.
+          Every new customer gets a checking account funded with a demo welcome credit, backed by a
+          double-entry ledger and concurrency-safe transfers.
         </p>
 
         {error && <div className="alert alert-error">{error}</div>}

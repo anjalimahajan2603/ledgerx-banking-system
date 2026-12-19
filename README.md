@@ -1,6 +1,6 @@
-# LedgerX — Intelligent Mini Banking System
+# VaultCore — Full-Stack Banking System
 
-LedgerX is a full-stack mini banking and transaction-processing platform built to demonstrate how reliable financial systems are engineered. It combines JWT authentication, multiple accounts per customer, a **double-entry ledger**, **atomic money transfers with idempotency keys**, **rule-based fraud detection**, and an **admin audit dashboard**.
+VaultCore is a full-stack banking system built around **transactional integrity** and **double-spend prevention under concurrency**. It combines JWT authentication, multiple accounts per customer, a **double-entry ledger**, **atomic money transfers with idempotency keys**, **rule-based fraud detection**, and an **admin audit dashboard**.
 
 > Status: this repository is an MVP scaffold. The backend, frontend, database schema and Docker setup are implemented and wired together; see [Project Status / Roadmap](#project-status--roadmap) for what is done and what comes next.
 
@@ -14,6 +14,14 @@ LedgerX is a full-stack mini banking and transaction-processing platform built t
 - Transfers require an `Idempotency-Key` header. Replays return the original result; concurrent duplicates are rejected by a Redis distributed lock; the database unique constraint is the final safety net.
 - Outgoing transfers are screened by fraud rules. Triggered rules create `FraudAlert` records, and HIGH-severity alerts mark the transaction `FLAGGED` for manual review.
 - Admins get an audit log, a fraud review queue, a user/account overview, and can fund customer accounts from the treasury.
+
+---
+
+## Why VaultCore
+
+- **Transactional integrity by construction.** Every transfer runs in one `@Transactional` unit — account row locks, balance checks, fraud screening and ledger postings either all commit or all roll back. Balances are derived from immutable `ledger_entries` (`SUM(credits) - SUM(debits)`), so there is no mutable balance column that can drift out of sync.
+- **Double-spend protection under concurrency.** The same `Idempotency-Key` is serialised by a Redis `SET NX PX` lock, replayed from the database when already processed, and guarded by a unique constraint as the final safety net. Different keys that touch the same accounts are serialised by ordered `SELECT ... FOR UPDATE` row locks, and the source balance is re-checked while those locks are held.
+- **Standardized exception handling.** A small `ApiException` hierarchy (`BadRequestException`, `NotFoundException`, `ConflictException`, `InsufficientFundsException`, `ServiceUnavailableException`) is translated by a single `@RestControllerAdvice` into consistent JSON (`error`, `status`, `timestamp`), with field-level validation errors and explicit 409/422/503 semantics.
 
 ---
 
@@ -61,12 +69,21 @@ LedgerX is a full-stack mini banking and transaction-processing platform built t
 ### Transfer flow (single DB transaction)
 
 1. `Idempotency-Key` is checked against `ledger_transactions.idempotency_key`. If it exists for the same user, the original transaction is returned with `replayed: true`.
-2. A Redis lock `ledgerx:lock:transfer:{key}` (SET NX PX + Lua compare-and-delete) serialises concurrent attempts with the same key.
+2. A Redis lock `vaultcore:lock:transfer:{key}` (SET NX PX + Lua compare-and-delete) serialises concurrent attempts with the same key.
 3. Both account rows are locked with `SELECT ... FOR UPDATE` in deterministic UUID order to avoid deadlocks.
 4. The source balance is computed from ledger entries; insufficient funds → HTTP 422, nothing written.
 5. Fraud rules run. HIGH severity → transaction status `FLAGGED` and alerts are persisted.
 6. `LedgerService` posts `DEBIT source` + `CREDIT destination` after verifying that the postings balance per currency.
 7. Commit; Redis account cache entries for both owners are evicted.
+
+### Concurrency and double-spend behaviour
+
+| Scenario | What VaultCore does |
+| --- | --- |
+| Two requests with the same `Idempotency-Key` | One acquires the Redis lock and processes; the other receives `409` while it is in flight, or a replay of the committed transaction if it has already completed. |
+| Two different keys from the same source account | Ordered pessimistic row locks serialise the transfers; the second balance check runs after the first debit and fails with `422` if funds are insufficient. |
+| Redis unavailable | Transfers fail closed with `503` rather than risk an unprotected double spend. |
+| Duplicate key inserted after a race | The unique database constraint on `ledger_transactions.idempotency_key` rejects the duplicate and the request maps to `409`. |
 
 ---
 
@@ -100,12 +117,12 @@ LedgerX is a full-stack mini banking and transaction-processing platform built t
 ## Project Structure
 
 ```
-ledgerx-banking-system/
+vaultcore-banking-system/
 ├── backend/
 │   ├── pom.xml
 │   ├── Dockerfile
 │   └── src/
-│       ├── main/java/com/ledgerx/banking/
+│       ├── main/java/com/vaultcore/banking/
 │       │   ├── config/        SecurityConfig, AdminBootstrap
 │       │   ├── domain/        User, Account, LedgerTransaction, LedgerEntry, FraudAlert, AuditLog, enums
 │       │   ├── dto/           request/response records with Bean Validation
@@ -150,8 +167,8 @@ cp .env.example .env
 When running the backend on your host (outside Docker), also export the local datasource variables, e.g.:
 
 ```bash
-export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/ledgerx
-export SPRING_DATASOURCE_USERNAME=ledgerx
+export SPRING_DATASOURCE_URL=jdbc:postgresql://localhost:5432/vaultcore
+export SPRING_DATASOURCE_USERNAME=vaultcore
 export SPRING_DATASOURCE_PASSWORD=<same as POSTGRES_PASSWORD>
 export SPRING_DATA_REDIS_HOST=localhost
 export JWT_SECRET=<same as in .env>
@@ -254,7 +271,7 @@ All configuration is environment-driven (see `.env.example`).
 
 | Variable | Required | Default | Purpose |
 | --- | --- | --- | --- |
-| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | yes (password) | `ledgerx` / `ledgerx` / — | Database credentials |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | yes (password) | `vaultcore` / `vaultcore` / — | Database credentials |
 | `JWT_SECRET` | yes | — | HS256 key, at least 32 bytes |
 | `JWT_EXPIRATION_MS` | no | `3600000` | Token lifetime |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | no | blank | Bootstrap an admin user on startup |
@@ -276,7 +293,7 @@ All configuration is environment-driven (see `.env.example`).
 - [x] JWT authentication (register, login, me) with BCrypt and role-based access control
 - [x] Multiple accounts per user with ledger-derived, Redis-cached balances
 - [x] Double-entry ledger with balance verification before every posting
-- [x] Atomic transfers with pessimistic locking and `Idempotency-Key` replay protection
+- [x] Atomic transfers with pessimistic locking, `Idempotency-Key` replay protection and double-spend prevention
 - [x] Redis distributed lock for concurrent duplicate transfers
 - [x] Rule-based fraud detection with persisted alerts and FLAGGED transactions
 - [x] Transaction history with full debit/credit postings
@@ -285,7 +302,7 @@ All configuration is environment-driven (see `.env.example`).
 - [x] Docker Compose stack (PostgreSQL, Redis, backend, nginx-served frontend) and `.env.example`
 - [x] Unit tests for the fraud rules
 - [x] Frontend production build verified (`npm run build` with Vite 6)
-- [ ] **Not verified in this environment:** no Java/Maven/Docker runtime was available when the scaffold was generated, so `mvn test`, the Docker builds and a live end-to-end run have not been executed here. Run the commands above on a machine with the prerequisites and fix anything the first build surfaces.
+- [ ] **Not verified in this environment:** Docker image builds and a live end-to-end run have not been executed here. Verified locally: `mvn package` (tests pass, including `FraudDetectionServiceTest`) and `npm run build`.
 
 ### Planned / Next
 

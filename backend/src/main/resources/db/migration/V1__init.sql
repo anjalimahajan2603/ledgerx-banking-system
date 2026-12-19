@@ -1,4 +1,4 @@
--- LedgerX initial schema
+-- VaultCore initial schema
 -- Double-entry ledger: accounts hold no balance column; balances are derived
 -- from ledger_entries (CREDIT adds, DEBIT subtracts).
 
