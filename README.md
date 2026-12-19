@@ -14,6 +14,8 @@ VaultCore is a full-stack banking system built around **transactional integrity*
 - Transfers require an `Idempotency-Key` header. Replays return the original result; concurrent duplicates are rejected by a Redis distributed lock; the database unique constraint is the final safety net.
 - Outgoing transfers are screened by fraud rules. Triggered rules create `FraudAlert` records, and HIGH-severity alerts mark the transaction `FLAGGED` for manual review.
 - Admins get an audit log, a fraud review queue, a user/account overview, and can fund customer accounts from the treasury.
+- A personal finance layer derives monthly income/spending, category budgets and savings goals from the ledger, with transaction categories and a recurring flag as planning metadata.
+- **Her Financial Journey** adds a gamified daily personal-finance quiz with XP, levels and streaks (one attempt per UTC day).
 
 ---
 
@@ -22,6 +24,7 @@ VaultCore is a full-stack banking system built around **transactional integrity*
 - **Transactional integrity by construction.** Every transfer runs in one `@Transactional` unit — account row locks, balance checks, fraud screening and ledger postings either all commit or all roll back. Balances are derived from immutable `ledger_entries` (`SUM(credits) - SUM(debits)`), so there is no mutable balance column that can drift out of sync.
 - **Double-spend protection under concurrency.** The same `Idempotency-Key` is serialised by a Redis `SET NX PX` lock, replayed from the database when already processed, and guarded by a unique constraint as the final safety net. Different keys that touch the same accounts are serialised by ordered `SELECT ... FOR UPDATE` row locks, and the source balance is re-checked while those locks are held.
 - **Standardized exception handling.** A small `ApiException` hierarchy (`BadRequestException`, `NotFoundException`, `ConflictException`, `InsufficientFundsException`, `ServiceUnavailableException`) is translated by a single `@RestControllerAdvice` into consistent JSON (`error`, `status`, `timestamp`), with field-level validation errors and explicit 409/422/503 semantics.
+- **Financial empowerment on the same ledger.** Monthly cash flow, category budgets and savings goals are computed from immutable postings; internal transfers net out so reports reflect real external money movement. A daily quiz adds a light gamified layer for financial literacy.
 
 ---
 
@@ -40,7 +43,8 @@ VaultCore is a full-stack banking system built around **transactional integrity*
 │  JwtAuthenticationFilter → SecurityConfig (RBAC: CUSTOMER / ADMIN)   │
 │                                                                      │
 │  AuthController   AccountController   TransferController             │
-│  TransactionController                AdminController                │
+│  TransactionController  PersonalFinanceController  BudgetController  │
+│  SavingsGoalController  JourneyController  AdminController           │
 │         │                │                    │                      │
 │         ▼                ▼                    ▼                      │
 │  AuthService     AccountService      TransferService ──► Redis lock  │
@@ -100,7 +104,11 @@ VaultCore is a full-stack banking system built around **transactional integrity*
 | **Audit trail** | `audit_logs` records registrations, logins, account creation, every ledger posting, fraud alerts and alert status changes. Exposed to admins via `/api/admin/audit-logs`. |
 | **RBAC** | Stateless JWT (HS256, JJWT 0.12). `/api/admin/**` requires `ROLE_ADMIN`; ownership checks on accounts and transactions. |
 | **Redis caching** | Account summaries cached as JSON with a 30 s TTL (cache-aside). Redis failures degrade gracefully to DB reads for the cache; eviction happens after transfers/funding/new accounts. |
-| **Schema management** | Flyway `V1__init.sql`; Hibernate runs with `ddl-auto: validate`. |
+| **Personal finance insights** | `PersonalFinanceService` derives monthly income, expenses, net savings and a spending breakdown from ledger entries for the selected currency, excluding internal transfers by netting postings per transaction. |
+| **Budgets & savings goals** | `budgets` and `savings_goals` tables (Flyway `V2__personal_finance.sql`) store planning metadata with per-category limits and monthly contribution calculations; no balances are mutated. |
+| **Transaction metadata** | `LedgerTransaction.category` and `recurring` are editable via `PATCH /api/transactions/{id}`; transfers accept optional `category`/`recurring` fields without changing ledger semantics. |
+| **Her Financial Journey** | `JourneyService` awards 10 XP per correct daily quiz, levels every 100 XP, tracks streaks, and enforces one attempt per UTC day using a static curated question bank. |
+| **Schema management** | Flyway `V1__init.sql` + `V2__personal_finance.sql`; Hibernate runs with `ddl-auto: validate`. |
 | **Security hygiene** | Passwords hashed with BCrypt; no secrets in the repo (`.env` git-ignored, `.env.example` documented); JWT secret must be ≥ 32 bytes or startup fails fast. |
 
 ---
@@ -124,23 +132,23 @@ vaultcore-banking-system/
 │   └── src/
 │       ├── main/java/com/vaultcore/banking/
 │       │   ├── config/        SecurityConfig, AdminBootstrap
-│       │   ├── domain/        User, Account, LedgerTransaction, LedgerEntry, FraudAlert, AuditLog, enums
+│       │   ├── domain/        User, Account, LedgerTransaction, LedgerEntry, FraudAlert, AuditLog, Budget, SavingsGoal, UserProgress, enums
 │       │   ├── dto/           request/response records with Bean Validation
 │       │   ├── exception/     ApiException hierarchy + GlobalExceptionHandler
 │       │   ├── repository/    Spring Data JPA repositories
 │       │   ├── security/      JwtService, JwtAuthenticationFilter, AuthUser, AppUserDetailsService
-│       │   ├── service/       Auth, Account, Transfer, Ledger, FraudDetection, Audit, RedisLock, AccountCache, Admin
+│       │   ├── service/       Auth, Account, Transfer, Ledger, FraudDetection, Audit, RedisLock, AccountCache, Admin, PersonalFinance, Budget, SavingsGoal, Journey
 │       │   └── web/           REST controllers
-│       ├── main/resources/    application.yml, db/migration/V1__init.sql
-│       └── test/java/         FraudDetectionServiceTest
+│       ├── main/resources/    application.yml, db/migration/V1__init.sql, V2__personal_finance.sql
+│       └── test/java/         FraudDetectionServiceTest, BudgetServiceTest, PersonalFinanceServiceTest, SavingsGoalServiceTest, JourneyServiceTest
 ├── frontend/
 │   ├── Dockerfile, nginx.conf, vite.config.js, index.html
 │   └── src/
 │       ├── api/               axios client with JWT interceptor
 │       ├── auth/              AuthContext
-│       ├── components/        Layout, ProtectedRoute, StatusBadge
-│       ├── lib/               formatting helpers
-│       └── pages/             Login, Register, Accounts, Transfer, Transactions, Admin
+│       ├── components/        Layout, ProtectedRoute, StatusBadge, FinanceOverview, BudgetPanel, SavingsGoalsPanel, ProgressBar
+│       ├── lib/               formatting and finance helpers
+│       └── pages/             Login, Register, Accounts, Transfer, Transactions, PersonalFinance, HerFinancialJourney, Admin
 ├── docker-compose.yml
 ├── .env.example
 └── .gitignore
@@ -187,7 +195,7 @@ docker compose up -d postgres redis
 ```bash
 cd backend
 mvn spring-boot:run
-# Flyway applies V1__init.sql on startup; API on http://localhost:8080
+# Flyway applies V1__init.sql and V2__personal_finance.sql on startup; API on http://localhost:8080
 ```
 
 Run the unit test with `mvn test`.
@@ -209,7 +217,9 @@ npm run dev
    - sending `10000.00` → both `LARGE_AMOUNT` and `NEW_ACCOUNT_LARGE_TRANSFER` alerts are returned and the transaction is `FLAGGED`;
    - sending more than your balance → HTTP 422 with no ledger changes.
 4. To use the admin console, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before starting the backend, log in as that admin, and open **Admin** (audit log, fraud alerts, funding accounts, users).
-5. To verify idempotency from the command line:
+5. Open **Personal Finance** to review monthly cash flow, set category budgets, create savings goals, and preview monthly savings plans. Categorize transfers and edit transaction metadata from **Transactions**.
+6. Open **Her Journey** for the daily personal-finance quiz; each correct answer awards 10 XP and builds a streak.
+7. To verify idempotency from the command line:
 
 ```bash
 curl -X POST http://localhost:8080/api/transfers \
@@ -253,7 +263,16 @@ Stop with `docker compose down` (add `-v` to remove volumes).
 | GET | `/api/accounts/{id}` | owner/admin | Account details |
 | GET | `/api/accounts/{id}/transactions` | owner/admin | Account transaction history |
 | GET | `/api/transactions?limit=50` | user | Transaction history across the user's accounts |
+| PATCH | `/api/transactions/{id}` | owner | Update transaction `category` / `recurring` metadata |
 | POST | `/api/transfers` | user + `Idempotency-Key` | Atomic, idempotent double-entry transfer |
+| GET | `/api/personal-finance/dashboard?month=YYYY-MM&currency=USD` | user | Monthly income, expenses, net savings and spending breakdown |
+| GET / POST | `/api/budgets` | user | List or create category budgets |
+| PUT / DELETE | `/api/budgets/{id}` | owner | Update or delete a budget |
+| GET / POST | `/api/savings-goals` | user | List or create savings goals |
+| GET | `/api/savings-goals/calculator` | user | Preview the monthly amount needed for a target |
+| PUT / DELETE | `/api/savings-goals/{id}` | owner | Update or delete a savings goal |
+| GET | `/api/journey/overview` | user | XP, level, streak and today's quiz |
+| POST | `/api/journey/quiz` | user | Submit today's answer (one attempt per UTC day) |
 | GET | `/api/admin/audit-logs?limit=100` | admin | Audit trail |
 | GET | `/api/admin/fraud-alerts` | admin | Fraud alerts |
 | PATCH | `/api/admin/fraud-alerts/{id}` | admin | Set status `OPEN` / `REVIEWED` / `DISMISSED` |
@@ -299,16 +318,18 @@ All configuration is environment-driven (see `.env.example`).
 - [x] Transaction history with full debit/credit postings
 - [x] Admin audit log, fraud alert review, user/account overview, treasury funding
 - [x] React + Vite frontend covering auth, accounts, transfers, history and admin
+- [x] Phase 1 personal finance: monthly dashboard, category budgets, savings goals and calculator, transaction category/recurring metadata
+- [x] Her Financial Journey: daily personal-finance quiz with XP, levels and streaks, limited to one attempt per UTC day
 - [x] Docker Compose stack (PostgreSQL, Redis, backend, nginx-served frontend) and `.env.example`
-- [x] Unit tests for the fraud rules
+- [x] Unit tests for fraud rules, personal finance aggregation, budgets, savings plans and journey/quiz logic
 - [x] Frontend production build verified (`npm run build` with Vite 6)
-- [ ] **Not verified in this environment:** Docker image builds and a live end-to-end run have not been executed here. Verified locally: `mvn package` (tests pass, including `FraudDetectionServiceTest`) and `npm run build`.
+- [ ] **Not verified in this environment:** Docker image builds and a live end-to-end run have not been executed here. Verified locally: `mvn package` (all unit tests pass) and `npm run build`.
 
 ### Planned / Next
 
 - [ ] Integration tests with Testcontainers (PostgreSQL + Redis) covering concurrent duplicate transfers and rollback behaviour
 - [ ] Refresh tokens, token revocation and logout-everywhere
-- [ ] Account freeze/close, transfer limits per account tier, scheduled transfers
+- [ ] Account freeze/close, transfer limits per account tier, scheduled/recurring transfer execution (Phase 1 stores `recurring` as metadata only)
 - [ ] Transaction reversal/chargeback flow (compensating ledger transaction)
 - [ ] Fraud rule administration UI and richer rules (device/location anomalies, velocity per destination)
 - [ ] Admin authentication hardening (MFA), audit log export (CSV), pagination/filtering

@@ -1,9 +1,17 @@
 import { useEffect, useRef, useState } from 'react';
 import api, { extractErrorMessage } from '../api/client';
 import StatusBadge from '../components/StatusBadge';
+import { TRANSACTION_CATEGORIES, categoryLabel } from '../lib/finance';
 import { formatMoney } from '../lib/format';
 
-const EMPTY_FORM = { sourceAccountId: '', destinationAccountId: '', amount: '', description: '' };
+const EMPTY_FORM = {
+  sourceAccountId: '',
+  destinationAccountId: '',
+  amount: '',
+  description: '',
+  category: 'UNCATEGORIZED',
+  recurring: false,
+};
 
 function newIdempotencyKey() {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
@@ -60,6 +68,8 @@ export default function TransferPage() {
           destinationAccountId: form.destinationAccountId.trim(),
           amount: form.amount,
           description: form.description.trim() || null,
+          category: form.category,
+          recurring: form.recurring,
         },
         { headers: { 'Idempotency-Key': key } },
       );
@@ -147,6 +157,33 @@ export default function TransferPage() {
             </label>
           </div>
 
+          <div className="form-row">
+            <label className="field">
+              Category
+              <select
+                value={form.category}
+                onChange={(event) => setForm({ ...form, category: event.target.value })}
+              >
+                {TRANSACTION_CATEGORIES.map((category) => (
+                  <option key={category} value={category}>
+                    {categoryLabel(category)}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <label className="checkbox-field">
+              <input
+                type="checkbox"
+                checked={form.recurring}
+                onChange={(event) => setForm({ ...form, recurring: event.target.checked })}
+              />
+              <span>
+                Recurring payment
+                <span className="muted small">Metadata only — does not schedule future transfers.</span>
+              </span>
+            </label>
+          </div>
+
           <button type="submit" className="btn btn-primary" disabled={submitting || accounts.length === 0}>
             {submitting ? 'Processing…' : 'Send transfer'}
           </button>
@@ -168,6 +205,13 @@ export default function TransferPage() {
                 <div>
                   <dt>Reference</dt>
                   <dd className="mono">{result.reference}</dd>
+                </div>
+                <div>
+                  <dt>Category</dt>
+                  <dd>
+                    {categoryLabel(result.category)}
+                    {result.recurring ? ' · Recurring' : ''}
+                  </dd>
                 </div>
                 <div>
                   <dt>Source balance after</dt>

@@ -5,6 +5,7 @@ import com.vaultcore.banking.domain.AccountType;
 import com.vaultcore.banking.domain.EntryDirection;
 import com.vaultcore.banking.domain.LedgerTransaction;
 import com.vaultcore.banking.domain.Role;
+import com.vaultcore.banking.domain.TransactionCategory;
 import com.vaultcore.banking.domain.TransactionStatus;
 import com.vaultcore.banking.domain.TransactionType;
 import com.vaultcore.banking.domain.User;
@@ -13,6 +14,7 @@ import com.vaultcore.banking.dto.CreateAccountRequest;
 import com.vaultcore.banking.dto.EntryResponse;
 import com.vaultcore.banking.dto.FundAccountRequest;
 import com.vaultcore.banking.dto.TransactionResponse;
+import com.vaultcore.banking.dto.UpdateTransactionRequest;
 import com.vaultcore.banking.exception.BadRequestException;
 import com.vaultcore.banking.exception.NotFoundException;
 import com.vaultcore.banking.repository.AccountRepository;
@@ -98,7 +100,7 @@ public class AccountService {
         if (withWelcomeCredit && welcomeCredit != null && welcomeCredit.signum() > 0) {
             Account treasury = getOrCreateTreasuryAccount(normalizedCurrency);
             ledgerService.post(user, "welcome-credit:" + saved.getId(), TransactionType.INITIAL_DEPOSIT,
-                    TransactionStatus.COMPLETED, "Welcome demo credit", List.of(
+                    TransactionStatus.COMPLETED, "Welcome demo credit", TransactionCategory.INCOME, false, List.of(
                             new Posting(treasury, EntryDirection.DEBIT, welcomeCredit),
                             new Posting(saved, EntryDirection.CREDIT, welcomeCredit)));
         }
@@ -143,7 +145,7 @@ public class AccountService {
         requireOwnerOrAdmin(account, principal);
         return ledgerTransactionRepository.findForAccount(accountId, PageRequest.of(0, clampLimit(limit)))
                 .stream()
-                .map(AccountService::toTransactionResponse)
+                .map(transaction -> toTransactionResponse(transaction, principal))
                 .toList();
     }
 
@@ -151,8 +153,26 @@ public class AccountService {
     public List<TransactionResponse> listUserTransactions(AuthUser principal, int limit) {
         return ledgerTransactionRepository.findForUser(principal.id(), PageRequest.of(0, clampLimit(limit)))
                 .stream()
-                .map(AccountService::toTransactionResponse)
+                .map(transaction -> toTransactionResponse(transaction, principal))
                 .toList();
+    }
+
+    @Transactional
+    public TransactionResponse updateTransactionMetadata(UUID transactionId,
+                                                         UpdateTransactionRequest request,
+                                                         AuthUser principal) {
+        LedgerTransaction transaction = ledgerTransactionRepository.findById(transactionId)
+                .orElseThrow(() -> new NotFoundException("Transaction not found"));
+        if (transaction.getInitiatedBy() == null || !transaction.getInitiatedBy().getId().equals(principal.id())) {
+            throw new NotFoundException("Transaction not found");
+        }
+        transaction.setCategory(request.category());
+        transaction.setRecurring(Boolean.TRUE.equals(request.recurring()));
+        LedgerTransaction saved = ledgerTransactionRepository.save(transaction);
+        auditService.record(principal.email(), "TRANSACTION_METADATA_UPDATED", "LedgerTransaction",
+                saved.getId().toString(),
+                "category=" + saved.getCategory() + " recurring=" + saved.isRecurring());
+        return toTransactionResponse(saved, principal);
     }
 
     @Transactional(readOnly = true)
@@ -180,7 +200,7 @@ public class AccountService {
         String description = request.description() == null || request.description().isBlank()
                 ? "Admin funding" : request.description().trim();
         ledgerService.post(account.getUser(), "admin-funding:" + UUID.randomUUID(), TransactionType.ADMIN_FUNDING,
-                TransactionStatus.COMPLETED, description, List.of(
+                TransactionStatus.COMPLETED, description, TransactionCategory.INCOME, false, List.of(
                         new Posting(treasury, EntryDirection.DEBIT, amount),
                         new Posting(account, EntryDirection.CREDIT, amount)));
 
@@ -255,7 +275,7 @@ public class AccountService {
                 account.getCreatedAt());
     }
 
-    private static TransactionResponse toTransactionResponse(LedgerTransaction transaction) {
+    private static TransactionResponse toTransactionResponse(LedgerTransaction transaction, AuthUser principal) {
         List<EntryResponse> entries = transaction.getEntries().stream()
                 .map(entry -> new EntryResponse(
                         entry.getAccount().getId(),
@@ -265,13 +285,18 @@ public class AccountService {
                         entry.getAmount(),
                         entry.getCurrency()))
                 .toList();
+        boolean editable = transaction.getInitiatedBy() != null
+                && transaction.getInitiatedBy().getId().equals(principal.id());
         return new TransactionResponse(
                 transaction.getId(),
                 transaction.getReference(),
                 transaction.getType(),
                 transaction.getStatus(),
+                transaction.getCategory(),
+                transaction.isRecurring(),
                 transaction.getDescription(),
                 transaction.getCreatedAt(),
+                editable,
                 entries);
     }
 }

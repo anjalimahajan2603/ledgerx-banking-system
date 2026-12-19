@@ -42,6 +42,13 @@ public class LedgerTransaction {
     @Column(nullable = false, length = 20)
     private TransactionStatus status;
 
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 30)
+    private TransactionCategory category = TransactionCategory.UNCATEGORIZED;
+
+    @Column(nullable = false)
+    private boolean recurring;
+
     @Column(nullable = false, length = 255)
     private String description;
 
@@ -57,6 +64,9 @@ public class LedgerTransaction {
 
     @PrePersist
     void onCreate() {
+        if (category == null) {
+            category = TransactionCategory.UNCATEGORIZED;
+        }
         if (createdAt == null) {
             createdAt = Instant.now();
         }
@@ -101,6 +111,22 @@ public class LedgerTransaction {
 
     public void setStatus(TransactionStatus status) {
         this.status = status;
+    }
+
+    public TransactionCategory getCategory() {
+        return category;
+    }
+
+    public void setCategory(TransactionCategory category) {
+        this.category = category == null ? TransactionCategory.UNCATEGORIZED : category;
+    }
+
+    public boolean isRecurring() {
+        return recurring;
+    }
+
+    public void setRecurring(boolean recurring) {
+        this.recurring = recurring;
     }
 
     public String getDescription() {

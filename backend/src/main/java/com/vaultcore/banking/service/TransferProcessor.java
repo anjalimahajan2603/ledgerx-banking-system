@@ -124,7 +124,7 @@ public class TransferProcessor {
                 ? "Transfer" : request.description().trim();
 
         LedgerTransaction transaction = ledgerService.post(lockedSource.getUser(), idempotencyKey,
-                TransactionType.TRANSFER, status, description, List.of(
+                TransactionType.TRANSFER, status, description, request.category(), request.recurring(), List.of(
                         new Posting(lockedSource, EntryDirection.DEBIT, amount),
                         new Posting(lockedDestination, EntryDirection.CREDIT, amount)));
 
@@ -150,6 +150,8 @@ public class TransferProcessor {
                 sourceBalanceAfter,
                 destinationId,
                 idempotencyKey,
+                transaction.getCategory(),
+                transaction.isRecurring(),
                 false,
                 alertResponses);
 
@@ -196,6 +198,8 @@ public class TransferProcessor {
                 sourceBalanceAfter,
                 destinationId,
                 transaction.getIdempotencyKey(),
+                transaction.getCategory(),
+                transaction.isRecurring(),
                 true,
                 alerts);
 

@@ -23,6 +23,8 @@ export default function Layout() {
           </NavLink>
           <NavLink to="/transfer">Transfer</NavLink>
           <NavLink to="/transactions">Transactions</NavLink>
+          <NavLink to="/personal-finance">Personal Finance</NavLink>
+          <NavLink to="/journey">Her Journey</NavLink>
           {user?.role === 'ADMIN' && <NavLink to="/admin">Admin</NavLink>}
         </nav>
         <div className="topbar-user">

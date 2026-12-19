@@ -4,6 +4,7 @@ import com.vaultcore.banking.domain.Account;
 import com.vaultcore.banking.domain.EntryDirection;
 import com.vaultcore.banking.domain.LedgerEntry;
 import com.vaultcore.banking.domain.LedgerTransaction;
+import com.vaultcore.banking.domain.TransactionCategory;
 import com.vaultcore.banking.domain.TransactionStatus;
 import com.vaultcore.banking.domain.TransactionType;
 import com.vaultcore.banking.domain.User;
@@ -41,6 +42,18 @@ public class LedgerService {
                                   TransactionStatus status,
                                   String description,
                                   List<Posting> postings) {
+        return post(initiatedBy, idempotencyKey, type, status, description,
+                TransactionCategory.UNCATEGORIZED, false, postings);
+    }
+
+    public LedgerTransaction post(User initiatedBy,
+                                  String idempotencyKey,
+                                  TransactionType type,
+                                  TransactionStatus status,
+                                  String description,
+                                  TransactionCategory category,
+                                  boolean recurring,
+                                  List<Posting> postings) {
         if (postings == null || postings.size() < 2) {
             throw new IllegalStateException("A double-entry transaction requires at least two postings");
         }
@@ -51,6 +64,8 @@ public class LedgerService {
         transaction.setReference(generateReference());
         transaction.setType(type);
         transaction.setStatus(status);
+        transaction.setCategory(category);
+        transaction.setRecurring(recurring);
         transaction.setDescription(description);
         transaction.setInitiatedBy(initiatedBy);
         for (Posting posting : postings) {

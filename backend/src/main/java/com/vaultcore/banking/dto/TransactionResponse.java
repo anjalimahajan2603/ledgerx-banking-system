@@ -1,5 +1,6 @@
 package com.vaultcore.banking.dto;
 
+import com.vaultcore.banking.domain.TransactionCategory;
 import com.vaultcore.banking.domain.TransactionStatus;
 import com.vaultcore.banking.domain.TransactionType;
 
@@ -12,8 +13,11 @@ public record TransactionResponse(
         String reference,
         TransactionType type,
         TransactionStatus status,
+        TransactionCategory category,
+        boolean recurring,
         String description,
         Instant createdAt,
+        boolean editable,
         List<EntryResponse> entries
 ) {
 }

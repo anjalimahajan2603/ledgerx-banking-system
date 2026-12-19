@@ -1,5 +1,6 @@
 package com.vaultcore.banking.dto;
 
+import com.vaultcore.banking.domain.TransactionCategory;
 import com.vaultcore.banking.domain.TransactionStatus;
 
 import java.math.BigDecimal;
@@ -16,6 +17,8 @@ public record TransferResponse(
         BigDecimal sourceBalanceAfter,
         UUID destinationAccountId,
         String idempotencyKey,
+        TransactionCategory category,
+        boolean recurring,
         boolean replayed,
         List<FraudAlertResponse> alerts
 ) {

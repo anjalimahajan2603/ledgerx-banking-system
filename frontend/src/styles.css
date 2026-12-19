@@ -718,6 +718,369 @@ code,
   color: #334155;
 }
 
+/* ---------- Personal finance ---------- */
+
+.finance-controls {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.field-inline {
+  flex: 0 0 auto;
+  min-width: 140px;
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 1rem;
+}
+
+.summary-stat {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.summary-stat-value {
+  font-size: 1.45rem;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
+.summary-stat-value.positive {
+  color: var(--success-ink);
+}
+
+.summary-stat-value.negative {
+  color: var(--danger-ink);
+}
+
+.breakdown-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  margin-top: 0.9rem;
+}
+
+.breakdown-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.breakdown-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.92rem;
+}
+
+.finance-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.panel-loader {
+  padding: 1rem;
+  color: var(--muted);
+  text-align: center;
+}
+
+.empty.compact {
+  padding: 1rem;
+  font-size: 0.9rem;
+}
+
+.budget-list,
+.goal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.budget-card {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  background: #f8fafc;
+}
+
+.budget-card.budget-over {
+  border-color: #fca5a5;
+  background: #fff5f5;
+}
+
+.budget-head,
+.goal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.budget-meta,
+.goal-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  font-size: 0.84rem;
+}
+
+.inline-create {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.inline-edit {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.inline-edit input {
+  width: 120px;
+  padding: 0.42rem 0.55rem;
+  border-radius: 8px;
+  border: 1px solid #cbd5e1;
+  font-size: 0.88rem;
+}
+
+.plan-preview {
+  background: var(--info-bg);
+  color: var(--info-ink);
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+
+.progress-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.progress-label {
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+
+.progress {
+  width: 100%;
+  height: 9px;
+  border-radius: 999px;
+  background: var(--muted-bg);
+  overflow: hidden;
+}
+
+.progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.progress-primary {
+  background: var(--primary);
+}
+
+.progress-success {
+  background: #16a34a;
+}
+
+.progress-warning {
+  background: #d97706;
+}
+
+.progress-danger {
+  background: #dc2626;
+}
+
+.checkbox-field {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  font-size: 0.86rem;
+  color: #334155;
+  flex: 1;
+  min-width: 180px;
+  padding-top: 0.25rem;
+}
+
+.checkbox-field input {
+  width: 1.05rem;
+  height: 1.05rem;
+  margin-top: 0.15rem;
+  accent-color: var(--primary);
+}
+
+.checkbox-field > span {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  font-weight: 600;
+}
+
+.checkbox-inline {
+  align-items: center;
+  padding-top: 0;
+  min-width: 0;
+}
+
+.checkbox-inline input {
+  margin-top: 0;
+}
+
+.checkbox-inline > span {
+  flex-direction: row;
+  font-weight: 500;
+}
+
+.transaction-edit {
+  border-top: 1px solid var(--line);
+  padding-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.alert-info {
+  background: var(--info-bg);
+  color: var(--info-ink);
+}
+
+/* ---------- Her Financial Journey ---------- */
+
+.journey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.journey-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.journey-stat strong {
+  font-size: 1.55rem;
+  line-height: 1.15;
+}
+
+.journey-stat .progress-wrap {
+  margin-top: 0.2rem;
+}
+
+.quiz-card {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.quiz-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.quiz-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.quiz-option {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: 100%;
+  text-align: left;
+  border: 1px solid #cbd5e1;
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.7rem 0.85rem;
+  font-family: inherit;
+  font-size: 0.94rem;
+  color: var(--ink);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.quiz-option:hover:not(:disabled) {
+  border-color: var(--primary);
+  background: #eff6ff;
+}
+
+.quiz-option:disabled {
+  cursor: default;
+  opacity: 0.82;
+}
+
+.quiz-option.selected {
+  border-color: var(--primary);
+  background: #eff6ff;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12);
+}
+
+.quiz-option.correct {
+  border-color: #16a34a;
+  background: var(--success-bg);
+  color: var(--success-ink);
+  opacity: 1;
+}
+
+.quiz-option.wrong {
+  border-color: #dc2626;
+  background: var(--danger-bg);
+  color: var(--danger-ink);
+  opacity: 1;
+}
+
+.quiz-option-letter {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 8px;
+  background: var(--muted-bg);
+  font-size: 0.78rem;
+  font-weight: 800;
+  flex: 0 0 26px;
+  color: #334155;
+}
+
+.quiz-option.correct .quiz-option-letter {
+  background: #bbf7d0;
+  color: var(--success-ink);
+}
+
+.quiz-option.wrong .quiz-option-letter {
+  background: #fecaca;
+  color: var(--danger-ink);
+}
+
+.quiz-option-text {
+  flex: 1;
+}
+
 @media (max-width: 760px) {
   .topbar {
     flex-wrap: wrap;
@@ -730,6 +1093,18 @@ code,
   }
 
   .meta {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .finance-controls {
+    width: 100%;
+  }
+
+  .field-inline {
+    flex: 1 1 140px;
+  }
+
+  .summary-grid {
     grid-template-columns: 1fr 1fr;
   }
 
